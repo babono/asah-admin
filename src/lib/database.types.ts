@@ -42,6 +42,189 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_photo_checks: {
+        Row: {
+          id: string
+          run_id: string
+          response_id: string
+          media_file_id: string | null
+          item_id: string
+          outlet_id: string
+          status: Database["public"]["Enums"]["ai_check_status"]
+          mode: string
+          prompt_version: string
+          criteria_snapshot: string
+          provider: string | null
+          model: string | null
+          verdict: Database["public"]["Enums"]["ai_verdict"] | null
+          confidence: number | null
+          right_area: boolean | null
+          photo_usable: boolean | null
+          reasons: Json | null
+          raw_response: Json | null
+          input_tokens: number | null
+          output_tokens: number | null
+          cost_usd: number | null
+          latency_ms: number | null
+          attempts: number
+          last_error: string | null
+          issue_id: string | null
+          review_verdict: Database["public"]["Enums"]["ai_verdict"] | null
+          review_note: string | null
+          reviewed_by: string | null
+          reviewed_at: string | null
+          created_at: string
+          started_at: string | null
+          completed_at: string | null
+          media_file_ids: string[]
+          views_snapshot: Json
+          supplies_snapshot: string | null
+          findings: Json | null
+          views_missing: string[] | null
+          supplies_missing: string[] | null
+          restock_issue_id: string | null
+        }
+        Insert: {
+          id?: string
+          run_id: string
+          response_id: string
+          media_file_id?: string | null
+          item_id: string
+          outlet_id: string
+          status?: Database["public"]["Enums"]["ai_check_status"]
+          mode: string
+          prompt_version: string
+          criteria_snapshot: string
+          provider?: string | null
+          model?: string | null
+          verdict?: Database["public"]["Enums"]["ai_verdict"] | null
+          confidence?: number | null
+          right_area?: boolean | null
+          photo_usable?: boolean | null
+          reasons?: Json | null
+          raw_response?: Json | null
+          input_tokens?: number | null
+          output_tokens?: number | null
+          cost_usd?: number | null
+          latency_ms?: number | null
+          attempts?: number
+          last_error?: string | null
+          issue_id?: string | null
+          review_verdict?: Database["public"]["Enums"]["ai_verdict"] | null
+          review_note?: string | null
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          created_at?: string
+          started_at?: string | null
+          completed_at?: string | null
+          media_file_ids?: string[]
+          views_snapshot?: Json
+          supplies_snapshot?: string | null
+          findings?: Json | null
+          views_missing?: string[] | null
+          supplies_missing?: string[] | null
+          restock_issue_id?: string | null
+        }
+        Update: {
+          id?: string
+          run_id?: string
+          response_id?: string
+          media_file_id?: string | null
+          item_id?: string
+          outlet_id?: string
+          status?: Database["public"]["Enums"]["ai_check_status"]
+          mode?: string
+          prompt_version?: string
+          criteria_snapshot?: string
+          provider?: string | null
+          model?: string | null
+          verdict?: Database["public"]["Enums"]["ai_verdict"] | null
+          confidence?: number | null
+          right_area?: boolean | null
+          photo_usable?: boolean | null
+          reasons?: Json | null
+          raw_response?: Json | null
+          input_tokens?: number | null
+          output_tokens?: number | null
+          cost_usd?: number | null
+          latency_ms?: number | null
+          attempts?: number
+          last_error?: string | null
+          issue_id?: string | null
+          review_verdict?: Database["public"]["Enums"]["ai_verdict"] | null
+          review_note?: string | null
+          reviewed_by?: string | null
+          reviewed_at?: string | null
+          created_at?: string
+          started_at?: string | null
+          completed_at?: string | null
+          media_file_ids?: string[]
+          views_snapshot?: Json
+          supplies_snapshot?: string | null
+          findings?: Json | null
+          views_missing?: string[] | null
+          supplies_missing?: string[] | null
+          restock_issue_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_photo_checks_issue_id_fkey"
+            columns: ["issue_id"]
+            isOneToOne: false
+            referencedRelation: "issues"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_photo_checks_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "checklist_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_photo_checks_media_file_id_fkey"
+            columns: ["media_file_id"]
+            isOneToOne: false
+            referencedRelation: "media_files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_photo_checks_outlet_id_fkey"
+            columns: ["outlet_id"]
+            isOneToOne: false
+            referencedRelation: "outlets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_photo_checks_response_id_fkey"
+            columns: ["response_id"]
+            isOneToOne: false
+            referencedRelation: "checklist_responses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_photo_checks_restock_issue_id_fkey"
+            columns: ["restock_issue_id"]
+            isOneToOne: false
+            referencedRelation: "issues"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_photo_checks_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_photo_checks_run_id_fkey"
+            columns: ["run_id"]
+            isOneToOne: false
+            referencedRelation: "checklist_runs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_settings: {
         Row: {
           key: string
@@ -224,6 +407,10 @@ export type Database = {
           max_value: number | null
           unit: string | null
           fail_on_no: boolean
+          ai_check_enabled: boolean
+          ai_criteria: string | null
+          ai_views: Json
+          ai_supplies: string | null
         }
         Insert: {
           id?: string
@@ -237,6 +424,10 @@ export type Database = {
           max_value?: number | null
           unit?: string | null
           fail_on_no?: boolean
+          ai_check_enabled?: boolean
+          ai_criteria?: string | null
+          ai_views?: Json
+          ai_supplies?: string | null
         }
         Update: {
           id?: string
@@ -250,6 +441,10 @@ export type Database = {
           max_value?: number | null
           unit?: string | null
           fail_on_no?: boolean
+          ai_check_enabled?: boolean
+          ai_criteria?: string | null
+          ai_views?: Json
+          ai_supplies?: string | null
         }
         Relationships: [
           {
@@ -726,6 +921,119 @@ export type Database = {
           {
             foreignKeyName: "device_tokens_user_id_fkey"
             columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      formal_trainings: {
+        Row: {
+          id: string
+          mentorship_id: string
+          mentor_id: string
+          trainee_id: string
+          outlet_id: string
+          scheduled_at: string
+          duration_minutes: number
+          topic: string
+          note: string | null
+          status: Database["public"]["Enums"]["formal_training_status"]
+          requested_by: string
+          responded_by: string | null
+          responded_at: string | null
+          response_note: string | null
+          cancelled_by: string | null
+          cancelled_at: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          mentorship_id: string
+          mentor_id: string
+          trainee_id: string
+          outlet_id: string
+          scheduled_at: string
+          duration_minutes?: number
+          topic: string
+          note?: string | null
+          status?: Database["public"]["Enums"]["formal_training_status"]
+          requested_by: string
+          responded_by?: string | null
+          responded_at?: string | null
+          response_note?: string | null
+          cancelled_by?: string | null
+          cancelled_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          mentorship_id?: string
+          mentor_id?: string
+          trainee_id?: string
+          outlet_id?: string
+          scheduled_at?: string
+          duration_minutes?: number
+          topic?: string
+          note?: string | null
+          status?: Database["public"]["Enums"]["formal_training_status"]
+          requested_by?: string
+          responded_by?: string | null
+          responded_at?: string | null
+          response_note?: string | null
+          cancelled_by?: string | null
+          cancelled_at?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "formal_trainings_cancelled_by_fkey"
+            columns: ["cancelled_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formal_trainings_mentor_id_fkey"
+            columns: ["mentor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formal_trainings_mentorship_id_fkey"
+            columns: ["mentorship_id"]
+            isOneToOne: false
+            referencedRelation: "mentorships"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formal_trainings_outlet_id_fkey"
+            columns: ["outlet_id"]
+            isOneToOne: false
+            referencedRelation: "outlets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formal_trainings_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formal_trainings_responded_by_fkey"
+            columns: ["responded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "formal_trainings_trainee_id_fkey"
+            columns: ["trainee_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -2218,6 +2526,22 @@ export type Database = {
       }
     }
     Views: {
+      v_ai_check_agreement: {
+        Row: {
+          outlet_id: string | null
+          item_id: string | null
+          prompt_version: string | null
+          model: string | null
+          checked: number | null
+          reviewed: number | null
+          agreed: number | null
+          false_flags: number | null
+          misses: number | null
+          unsure: number | null
+          cost_usd: number | null
+        }
+        Relationships: []
+      }
       v_issue_resolution: {
         Row: {
           outlet_id: string | null
@@ -2257,6 +2581,35 @@ export type Database = {
       }
     }
     Functions: {
+      ai_claim_photo_checks: {
+        Args: {
+          p_limit?: number
+        }
+        Returns: {
+          check_id: string
+          photos: Json
+          criteria: string
+          supplies: string
+          views: Json
+          item_label: string
+          prompt_version: string
+          locale: string
+        }[]
+      }
+      ai_complete_photo_check: {
+        Args: {
+          p_check: string
+          p_result: Json
+        }
+        Returns: undefined
+      }
+      ai_fail_photo_check: {
+        Args: {
+          p_check: string
+          p_error: string
+        }
+        Returns: undefined
+      }
       assign_issue: {
         Args: {
           p_issue: string
@@ -2270,6 +2623,13 @@ export type Database = {
           p_mentor: string
         }
         Returns: string
+      }
+      cancel_formal_training: {
+        Args: {
+          p_training: string
+          p_reason?: string
+        }
+        Returns: undefined
       }
       complete_block: {
         Args: {
@@ -2332,6 +2692,32 @@ export type Database = {
         }
         Returns: string
       }
+      request_formal_training: {
+        Args: {
+          p_mentorship: string
+          p_scheduled_at: string
+          p_topic: string
+          p_note?: string
+          p_duration_minutes?: number
+        }
+        Returns: string
+      }
+      respond_formal_training: {
+        Args: {
+          p_training: string
+          p_approve: boolean
+          p_note?: string
+        }
+        Returns: undefined
+      }
+      review_ai_photo_check: {
+        Args: {
+          p_check: string
+          p_label: Database["public"]["Enums"]["ai_verdict"]
+          p_note?: string
+        }
+        Returns: undefined
+      }
       review_module_version: {
         Args: {
           p_version: string
@@ -2347,6 +2733,16 @@ export type Database = {
           p_feedback?: string
         }
         Returns: Database["public"]["Enums"]["practical_status"]
+      }
+      set_checklist_item_ai: {
+        Args: {
+          p_item: string
+          p_enabled: boolean
+          p_criteria: string
+          p_views: Json
+          p_supplies: string
+        }
+        Returns: undefined
       }
       start_audit: {
         Args: {
@@ -2407,17 +2803,20 @@ export type Database = {
       }
     }
     Enums: {
+      ai_check_status: "queued" | "running" | "done" | "failed" | "skipped"
+      ai_verdict: "clean" | "not_clean" | "unsure"
       answer_type: "yes_no" | "number" | "text" | "photo"
       assignment_source: "path" | "manual" | "refresher" | "retraining"
       assignment_status: "not_started" | "in_progress" | "completed"
       checklist_kind: "routine" | "audit"
       content_block_type: "video" | "sop_card" | "document"
       device_platform: "android" | "ios"
-      issue_event_type: "created" | "assigned" | "fixed" | "accepted" | "reopened" | "escalated" | "commented"
+      formal_training_status: "requested" | "approved" | "declined" | "cancelled"
+      issue_event_type: "created" | "assigned" | "fixed" | "accepted" | "reopened" | "escalated" | "commented" | "dismissed"
       issue_severity: "low" | "medium" | "high"
-      issue_source: "checklist" | "audit" | "manual"
+      issue_source: "checklist" | "audit" | "manual" | "ai_check"
       issue_status: "open" | "fixed" | "closed"
-      media_kind: "training_video" | "training_document" | "training_image" | "checklist_photo" | "issue_photo" | "practical_video"
+      media_kind: "training_video" | "training_document" | "training_image" | "checklist_photo" | "issue_photo" | "practical_video" | "ai_reference"
       media_status: "uploading" | "processing" | "ready" | "failed"
       mentorship_end_reason: "path_completed" | "transferred" | "reassigned" | "left_company" | "other"
       module_version_status: "draft" | "in_review" | "changes_requested" | "published" | "retired"

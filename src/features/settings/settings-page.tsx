@@ -8,7 +8,7 @@ import { useForm, useController, type Control } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
-import { FormInput } from "@/components/admin/form-fields";
+import { FormInput, FormSelect } from "@/components/admin/form-fields";
 import { EmptyState, PageHeader, Section } from "@/components/admin/page";
 import { useSupabase } from "@/components/providers";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,11 @@ const schema = z.object({
   rating_min_count: int(1, 50),
   certificate_reminder_days: int(1, 365),
   require_geofence: z.boolean(),
+  ai_mode: z.enum(["off", "shadow", "flag"]),
+  ai_min_confidence: z.coerce.number<string>().min(0.5).max(1),
+  ai_daily_cap: int(0, 100000),
+  ai_price_in: z.coerce.number<string>().min(0).max(1000),
+  ai_price_out: z.coerce.number<string>().min(0).max(1000),
 });
 type In = z.input<typeof schema>;
 type Out = z.output<typeof schema>;
@@ -61,6 +66,9 @@ function SettingsForm({ values }: { values: Map<string, Json> }) {
   const qc = useQueryClient();
   const rules = (values.get("mentor_rules") ?? {}) as { min_level?: number; max_trainees?: number; require_path_complete?: boolean };
   const num = (k: string, fallback: number) => String(typeof values.get(k) === "number" ? values.get(k) : fallback);
+  // ai_photo_check also holds prompt_version and max_attempts, which are kept as they are.
+  const ai = (values.get("ai_photo_check") ?? {}) as Record<string, Json>;
+  const aiNum = (k: string, fallback: number) => String(typeof ai[k] === "number" ? ai[k] : fallback);
 
   const form = useForm<In, unknown, Out>({
     resolver: zodResolver(schema),
@@ -71,6 +79,11 @@ function SettingsForm({ values }: { values: Map<string, Json> }) {
       rating_min_count: num("rating_min_count", 3),
       certificate_reminder_days: num("certificate_reminder_days", 30),
       require_geofence: values.get("require_geofence") !== false,
+      ai_mode: ai.mode === "off" || ai.mode === "flag" ? ai.mode : "shadow",
+      ai_min_confidence: aiNum("flag_min_confidence", 0.8),
+      ai_daily_cap: aiNum("max_checks_per_day", 2000),
+      ai_price_in: aiNum("price_per_1m_input_usd", 0.2),
+      ai_price_out: aiNum("price_per_1m_output_usd", 1.6),
     },
   });
 
@@ -82,6 +95,17 @@ function SettingsForm({ values }: { values: Map<string, Json> }) {
           { key: "rating_min_count", value: v.rating_min_count },
           { key: "certificate_reminder_days", value: v.certificate_reminder_days },
           { key: "require_geofence", value: v.require_geofence },
+          {
+            key: "ai_photo_check",
+            value: {
+              ...ai,
+              mode: v.ai_mode,
+              flag_min_confidence: v.ai_min_confidence,
+              max_checks_per_day: v.ai_daily_cap,
+              price_per_1m_input_usd: v.ai_price_in,
+              price_per_1m_output_usd: v.ai_price_out,
+            },
+          },
         ]),
       ),
     onSuccess: () => {
@@ -107,6 +131,27 @@ function SettingsForm({ values }: { values: Map<string, Json> }) {
       </Section>
       <Section title={t("checklists")}>
         <SwitchField control={form.control} name="require_geofence" label={t("geofence")} hint={t("geofenceHint")} />
+      </Section>
+      <Section title={t("ai")}>
+        <div className="grid gap-4 md:grid-cols-2">
+          <FormSelect
+            control={form.control}
+            name="ai_mode"
+            label={t("aiMode")}
+            description={t("aiModeHint")}
+            options={[
+              { value: "off", label: t("aiModeOff") },
+              { value: "shadow", label: t("aiModeShadow") },
+              { value: "flag", label: t("aiModeFlag") },
+            ]}
+          />
+          <FormInput control={form.control} name="ai_min_confidence" label={t("aiMinConfidence")} description={t("aiMinConfidenceHint")} type="number" step="0.05" min={0.5} max={1} />
+          <FormInput control={form.control} name="ai_daily_cap" label={t("aiDailyCap")} description={t("aiDailyCapHint")} type="number" min={0} />
+          <div className="grid grid-cols-2 gap-3">
+            <FormInput control={form.control} name="ai_price_in" label={t("aiPriceIn")} type="number" step="0.01" min={0} />
+            <FormInput control={form.control} name="ai_price_out" label={t("aiPriceOut")} type="number" step="0.01" min={0} />
+          </div>
+        </div>
       </Section>
       <Button type="submit" className="h-11 px-5 font-bold" disabled={!form.formState.isDirty || save.isPending}>
         {save.isPending && <Loader2 className="animate-spin" />}

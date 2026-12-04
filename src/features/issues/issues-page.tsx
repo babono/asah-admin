@@ -70,7 +70,12 @@ function IssuesTab() {
         id: "source",
         header: t("colSource"),
         enableSorting: false,
-        cell: ({ row }) => (row.original.source === "manual" ? t("manual") : (sourceName(row.original) ?? "–")),
+        cell: ({ row }) =>
+          row.original.source === "manual"
+            ? t("manual")
+            : row.original.source === "ai_check"
+              ? `${t("fromAi")} · ${sourceName(row.original) ?? "–"}`
+              : (sourceName(row.original) ?? "–"),
       },
       {
         id: "severity",
@@ -138,6 +143,7 @@ function IssuesTab() {
             <SelectItem value={NULL_OPTION}>{t("anySource")}</SelectItem>
             <SelectItem value="checklist">{t("fromChecklist")}</SelectItem>
             <SelectItem value="audit">{t("fromAudit")}</SelectItem>
+            <SelectItem value="ai_check">{t("fromAi")}</SelectItem>
             <SelectItem value="manual">{t("manual")}</SelectItem>
           </SelectContent>
         </Select>
