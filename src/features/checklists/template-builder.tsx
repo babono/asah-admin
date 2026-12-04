@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowDown, ArrowUp, Archive, ArchiveRestore, Check, Copy, Loader2, Lock, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Archive, ArchiveRestore, Check, Copy, Loader2, Lock, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -34,6 +34,7 @@ import { fmtTime } from "@/lib/format";
 import { useRequiredSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
+import { AiItemDialog } from "@/features/ai-check/ai-item-dialog";
 import { usePositions } from "@/features/org/api";
 
 import { useTemplate, useTemplateActions, type Item, type Schedule, type TemplateDetail } from "./api";
@@ -276,7 +277,9 @@ function ItemsEditor({ d, actions }: { d: TemplateDetail; actions: Actions }) {
   const t = useTranslations("builder");
   const tc = useTranslations("common");
   const labels = useAnswerLabels();
+  const ta = useTranslations("aiCheck");
   const [editing, setEditing] = useState<Item | "new" | null>(null);
+  const [aiItem, setAiItem] = useState<Item | null>(null);
   const editable = d.isDraft;
 
   const columns = useMemo<AdminColumn<Item>[]>(
@@ -311,20 +314,31 @@ function ItemsEditor({ d, actions }: { d: TemplateDetail; actions: Actions }) {
         id: "photo",
         header: t("colPhoto"),
         enableSorting: false,
-        cell: ({ row }) =>
-          row.original.photo_rule === "required" || row.original.answer_type === "photo" ? (
-            <Pill tone="warning">{labels.photo.required}</Pill>
-          ) : (
-            <span className="text-muted-foreground">{labels.photo[row.original.photo_rule]}</span>
-          ),
+        cell: ({ row }) => (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {row.original.photo_rule === "required" || row.original.answer_type === "photo" ? (
+              <Pill tone="warning">{labels.photo.required}</Pill>
+            ) : (
+              <span className="text-muted-foreground">{labels.photo[row.original.photo_rule]}</span>
+            )}
+            {row.original.ai_check_enabled && <Pill tone="info">{ta("pill")}</Pill>}
+          </div>
+        ),
       },
       {
         id: "actions",
         header: "",
         enableSorting: false,
-        cell: ({ row }) =>
-          editable ? (
+        cell: ({ row }) => {
+          // AI settings stay editable on a published checklist.
+          const ai = (
+            <IconButton label={ta("edit")} onClick={() => setAiItem(row.original)}>
+              <Sparkles />
+            </IconButton>
+          );
+          return editable ? (
             <div className="flex justify-end gap-0.5" onClick={(e) => e.stopPropagation()}>
+              {ai}
               <IconButton label={tc("moveUp")} disabled={row.index === 0} onClick={() => actions.moveItem.mutate({ index: row.index, delta: -1 })}>
                 <ArrowUp />
               </IconButton>
@@ -342,10 +356,15 @@ function ItemsEditor({ d, actions }: { d: TemplateDetail; actions: Actions }) {
                 <Trash2 />
               </IconButton>
             </div>
-          ) : null,
+          ) : (
+            <div className="flex justify-end" onClick={(e) => e.stopPropagation()}>
+              {ai}
+            </div>
+          );
+        },
       },
     ],
-    [t, tc, labels, editable, actions, d.items.length],
+    [t, tc, ta, labels, editable, actions, d.items.length],
   );
 
   return (
@@ -365,6 +384,7 @@ function ItemsEditor({ d, actions }: { d: TemplateDetail; actions: Actions }) {
           {t("addItem")}
         </button>
       )}
+      {aiItem && <AiItemDialog key={aiItem.id} item={aiItem} templateId={d.template.id} open onClose={() => setAiItem(null)} />}
       <ItemDialog
         key={editing === "new" ? "new" : (editing?.id ?? "closed")}
         item={editing === "new" ? null : editing}

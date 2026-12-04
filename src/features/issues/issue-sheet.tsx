@@ -51,7 +51,7 @@ export function IssueSheet({ issue, onClose }: { issue: IssueRow; onClose: () =>
         <SheetHeader>
           <SheetTitle className="pr-6 text-lg">{issue.title}</SheetTitle>
           <SheetDescription>
-            {session.outlets.get(issue.outlet_id)?.name} · {issue.source === "manual" ? t("manual") : sourceName(issue)}
+            {session.outlets.get(issue.outlet_id)?.name} · {issue.source === "manual" ? t("manual") : issue.source === "ai_check" ? `${t("fromAi")} · ${sourceName(issue) ?? "–"}` : sourceName(issue)}
           </SheetDescription>
         </SheetHeader>
 

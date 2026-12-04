@@ -9,6 +9,7 @@ import {
   Route,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   Star,
   Store,
   TriangleAlert,
@@ -40,6 +41,7 @@ export const NAV: NavItem[] = [
   { section: "asuh", key: "paths", href: "/paths", icon: Route, visible: (s) => s.hasGroup("path.manage"), built: true },
   { section: "asuh", key: "ratings", href: "/ratings", icon: Star, visible: (s) => s.hasGroup("mentor_rating.view_raters"), built: true },
   { section: "aksi", key: "checklists", href: "/checklists", icon: ClipboardCheck, visible: (s) => s.hasGroup("checklist_template.manage"), built: true },
+  { section: "aksi", key: "aiChecks", href: "/ai-checks", icon: Sparkles, visible: (s) => s.hasGroup("checklist_template.manage"), built: true },
   { section: "system", key: "auditLog", href: "/audit-log", icon: History, visible: (s) => s.hasGroup("audit_log.view"), built: true },
   { section: "system", key: "settings", href: "/settings", icon: SlidersHorizontal, visible: (s) => s.hasGroup("settings.manage"), built: true },
 ];
