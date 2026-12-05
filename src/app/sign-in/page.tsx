@@ -67,7 +67,7 @@ export default function SignInPage() {
     <main className="grid min-h-screen lg:grid-cols-2">
       <section className="bg-primary hidden flex-col justify-between p-12 text-white lg:flex">
         <div className="flex items-center gap-3">
-          <AsahMark inverted className="size-11 rounded-xl" />
+          <AsahMark className="size-11 rounded-xl ring-1 ring-white/25" />
           <span className="text-[28px] font-extrabold tracking-[0.08em]">ASAH</span>
         </div>
         <div className="space-y-3">
