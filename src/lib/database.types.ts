@@ -225,6 +225,102 @@ export type Database = {
           },
         ]
       }
+      ai_practical_checks: {
+        Row: {
+          id: string
+          submission_id: string
+          outlet_id: string | null
+          status: Database["public"]["Enums"]["ai_check_status"]
+          mode: string
+          prompt_version: string
+          criteria_snapshot: Json
+          steps_snapshot: Json
+          provider: string | null
+          model: string | null
+          video_usable: boolean | null
+          results: Json | null
+          reasons: Json | null
+          frames: number | null
+          raw_response: Json | null
+          input_tokens: number | null
+          output_tokens: number | null
+          cost_usd: number | null
+          latency_ms: number | null
+          attempts: number
+          last_error: string | null
+          created_at: string
+          started_at: string | null
+          completed_at: string | null
+        }
+        Insert: {
+          id?: string
+          submission_id: string
+          outlet_id?: string | null
+          status?: Database["public"]["Enums"]["ai_check_status"]
+          mode: string
+          prompt_version: string
+          criteria_snapshot: Json
+          steps_snapshot?: Json
+          provider?: string | null
+          model?: string | null
+          video_usable?: boolean | null
+          results?: Json | null
+          reasons?: Json | null
+          frames?: number | null
+          raw_response?: Json | null
+          input_tokens?: number | null
+          output_tokens?: number | null
+          cost_usd?: number | null
+          latency_ms?: number | null
+          attempts?: number
+          last_error?: string | null
+          created_at?: string
+          started_at?: string | null
+          completed_at?: string | null
+        }
+        Update: {
+          id?: string
+          submission_id?: string
+          outlet_id?: string | null
+          status?: Database["public"]["Enums"]["ai_check_status"]
+          mode?: string
+          prompt_version?: string
+          criteria_snapshot?: Json
+          steps_snapshot?: Json
+          provider?: string | null
+          model?: string | null
+          video_usable?: boolean | null
+          results?: Json | null
+          reasons?: Json | null
+          frames?: number | null
+          raw_response?: Json | null
+          input_tokens?: number | null
+          output_tokens?: number | null
+          cost_usd?: number | null
+          latency_ms?: number | null
+          attempts?: number
+          last_error?: string | null
+          created_at?: string
+          started_at?: string | null
+          completed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_practical_checks_outlet_id_fkey"
+            columns: ["outlet_id"]
+            isOneToOne: false
+            referencedRelation: "outlets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_practical_checks_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "practical_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_settings: {
         Row: {
           key: string
@@ -318,6 +414,7 @@ export type Database = {
           archived_at: string | null
           created_at: string
           updated_at: string
+          theme: string | null
         }
         Insert: {
           id?: string
@@ -325,6 +422,7 @@ export type Database = {
           archived_at?: string | null
           created_at?: string
           updated_at?: string
+          theme?: string | null
         }
         Update: {
           id?: string
@@ -332,6 +430,7 @@ export type Database = {
           archived_at?: string | null
           created_at?: string
           updated_at?: string
+          theme?: string | null
         }
         Relationships: []
       }
@@ -1671,6 +1770,7 @@ export type Database = {
           published_at: string | null
           created_at: string
           updated_at: string
+          practical_guide: Json | null
         }
         Insert: {
           id?: string
@@ -1691,6 +1791,7 @@ export type Database = {
           published_at?: string | null
           created_at?: string
           updated_at?: string
+          practical_guide?: Json | null
         }
         Update: {
           id?: string
@@ -1711,6 +1812,7 @@ export type Database = {
           published_at?: string | null
           created_at?: string
           updated_at?: string
+          practical_guide?: Json | null
         }
         Relationships: [
           {
@@ -2024,6 +2126,7 @@ export type Database = {
           scored_by: string | null
           scored_at: string | null
           feedback: string | null
+          step_marks: Json | null
         }
         Insert: {
           id?: string
@@ -2035,6 +2138,7 @@ export type Database = {
           scored_by?: string | null
           scored_at?: string | null
           feedback?: string | null
+          step_marks?: Json | null
         }
         Update: {
           id?: string
@@ -2046,6 +2150,7 @@ export type Database = {
           scored_by?: string | null
           scored_at?: string | null
           feedback?: string | null
+          step_marks?: Json | null
         }
         Relationships: [
           {
@@ -2444,6 +2549,9 @@ export type Database = {
           title: string
           description: string | null
           sort: number
+          ai_check_enabled: boolean
+          ai_criteria: string | null
+          ai_step: string | null
         }
         Insert: {
           id?: string
@@ -2451,6 +2559,9 @@ export type Database = {
           title: string
           description?: string | null
           sort?: number
+          ai_check_enabled?: boolean
+          ai_criteria?: string | null
+          ai_step?: string | null
         }
         Update: {
           id?: string
@@ -2458,6 +2569,9 @@ export type Database = {
           title?: string
           description?: string | null
           sort?: number
+          ai_check_enabled?: boolean
+          ai_criteria?: string | null
+          ai_step?: string | null
         }
         Relationships: [
           {
@@ -2542,6 +2656,22 @@ export type Database = {
         }
         Relationships: []
       }
+      v_ai_practical_agreement: {
+        Row: {
+          criterion_id: string | null
+          title: string | null
+          module_version_id: string | null
+          prompt_version: string | null
+          model: string | null
+          checked: number | null
+          scored: number | null
+          agreed: number | null
+          false_redo: number | null
+          missed_redo: number | null
+          unsure: number | null
+        }
+        Relationships: []
+      }
       v_issue_resolution: {
         Row: {
           outlet_id: string | null
@@ -2596,6 +2726,23 @@ export type Database = {
           locale: string
         }[]
       }
+      ai_claim_practical_checks: {
+        Args: {
+          p_limit?: number
+        }
+        Returns: {
+          check_id: string
+          bucket: string
+          object_key: string
+          duration_seconds: number
+          module_title: string
+          setup: string
+          criteria: Json
+          steps: Json
+          prompt_version: string
+          settings: Json
+        }[]
+      }
       ai_complete_photo_check: {
         Args: {
           p_check: string
@@ -2603,7 +2750,21 @@ export type Database = {
         }
         Returns: undefined
       }
+      ai_complete_practical_check: {
+        Args: {
+          p_check: string
+          p_result: Json
+        }
+        Returns: undefined
+      }
       ai_fail_photo_check: {
+        Args: {
+          p_check: string
+          p_error: string
+        }
+        Returns: undefined
+      }
+      ai_fail_practical_check: {
         Args: {
           p_check: string
           p_error: string
@@ -2783,6 +2944,7 @@ export type Database = {
         Args: {
           p_assignment: string
           p_media: string
+          p_steps?: Json
         }
         Returns: string
       }
