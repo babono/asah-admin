@@ -29,7 +29,15 @@ export async function uploadVideo(
     let mediaId: string | null = null;
     const upload = new Upload(file, {
       endpoint: `${SUPABASE_URL}/functions/v1/stream-tus-upload?kind=${kind}`,
-      headers: { Authorization: `Bearer ${token}`, apikey: SUPABASE_KEY },
+      // Only the create request goes to our function. The chunks go straight
+      // to Cloudflare's one-time upload URL, which needs no auth and rejects
+      // an Authorization header (CORS), so the headers are added per request.
+      onBeforeRequest(req) {
+        if (req.getURL().startsWith(SUPABASE_URL)) {
+          req.setHeader("Authorization", `Bearer ${token}`);
+          req.setHeader("apikey", SUPABASE_KEY);
+        }
+      },
       chunkSize: 50 * 1024 * 1024,
       retryDelays: [0, 3000, 10000, 30000],
       metadata: { name: file.name, filetype: file.type },
