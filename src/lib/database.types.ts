@@ -2799,6 +2799,13 @@ export type Database = {
         }
         Returns: undefined
       }
+      create_module: {
+        Args: {
+          p_title: string
+          p_category: string
+        }
+        Returns: string
+      }
       fix_issue: {
         Args: {
           p_issue: string

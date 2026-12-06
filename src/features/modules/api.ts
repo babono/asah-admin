@@ -31,13 +31,17 @@ export function useModules() {
           .select("id, category, archived_at, created_at, module_versions!module_versions_module_id_fkey(id, version, status, title, author_id, updated_at)")
           .order("created_at", { ascending: false }),
       );
-      return rows.map((m) => {
+      return rows.flatMap((m) => {
         const versions = [...m.module_versions].sort((a, b) => b.version - a.version);
-        return {
-          ...m,
-          latest: versions[0] ?? null,
-          published: versions.find((v) => v.status === "published") ?? null,
-        };
+        // A module always has a version; skip one that somehow has none.
+        if (!versions[0]) return [];
+        return [
+          {
+            ...m,
+            latest: versions[0],
+            published: versions.find((v) => v.status === "published") ?? null,
+          },
+        ];
       });
     },
   });
@@ -56,6 +60,7 @@ export function useModule(id: string) {
         await supabase.from("module_versions").select("*").eq("module_id", id).order("version", { ascending: false }),
       );
       const v = versions[0];
+      if (!v) throw new Error("This module has no version.");
       const [targets, blocks, quiz, rubric] = await Promise.all([
         supabase.from("module_target_positions").select("position_id").eq("module_id", id),
         supabase
@@ -155,13 +160,9 @@ function useModuleMutation<V, R = unknown>(moduleId: string | null, fn: (v: V) =
 
 export function useCreateModule() {
   const supabase = useSupabase();
-  const me = useRequiredSession().profile.id;
   return useModuleMutation(null, async (v: { title: string; category: string }) => {
-    const m = unwrap(await supabase.from("modules").insert({ category: v.category, created_by: me }).select("id").single());
-    unwrap(
-      await supabase.from("module_versions").insert({ module_id: m.id, version: 1, status: "draft", title: v.title, author_id: me }),
-    );
-    return m.id;
+    // One call, so a dropped connection cannot leave a module without a version.
+    return unwrap(await supabase.rpc("create_module", { p_title: v.title, p_category: v.category }));
   });
 }
 
