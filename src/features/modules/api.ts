@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { useSupabase } from "@/components/providers";
-import type { Enums } from "@/lib/database.types";
+import type { Enums, Json } from "@/lib/database.types";
 import { friendlyError, unwrap } from "@/lib/errors";
 import { useRequiredSession } from "@/lib/session";
 
@@ -97,6 +97,38 @@ export type ModuleDetail = NonNullable<ReturnType<typeof useModule>["data"]>;
 export type Block = ModuleDetail["blocks"][number];
 export type Question = ModuleDetail["questions"][number];
 export type Criterion = ModuleDetail["rubric"][number];
+
+export type CriterionValues = {
+  id?: string;
+  title: string;
+  description: string | null;
+  ai_check_enabled: boolean;
+  ai_criteria: string | null;
+  ai_step: string | null;
+};
+
+/** module_versions.practical_guide (asah-be 20261206100000_ai_practical_check.sql). */
+export type GuideStep = { key: string; title: string; hint?: string | null };
+export type PracticalGuide = {
+  setup?: string | null;
+  example_media_id?: string | null;
+  steps?: GuideStep[];
+  min_seconds?: number | null;
+  max_seconds?: number | null;
+};
+
+export function guideOf(d: ModuleDetail): PracticalGuide | null {
+  const g = d.version.practical_guide;
+  return g && typeof g === "object" && !Array.isArray(g) ? (g as PracticalGuide) : null;
+}
+
+/** "Set the cutlery" -> "set_the_cutlery", unique among `taken`. */
+export function stepKey(title: string, taken: Set<string>): string {
+  const base = title.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 24) || "step";
+  let key = base;
+  for (let i = 2; taken.has(key); i++) key = `${base}_${i}`;
+  return key;
+}
 
 export function useQuestionBank(enabled: boolean) {
   const supabase = useSupabase();
@@ -193,6 +225,7 @@ export function useModuleActions(d: ModuleDetail, msgs: Record<"saved" | "submit
             prerequisite_module_id: src.prerequisite_module_id,
             estimated_minutes: src.estimated_minutes,
             certificate_valid_days: src.certificate_valid_days,
+            practical_guide: src.practical_guide,
             author_id: me,
           })
           .select("id")
@@ -209,7 +242,17 @@ export function useModuleActions(d: ModuleDetail, msgs: Record<"saved" | "submit
         unwrap(
           await supabase
             .from("rubric_criteria")
-            .insert(d.rubric.map((r) => ({ module_version_id: nv, title: r.title, description: r.description, sort: r.sort }))),
+            .insert(
+              d.rubric.map((r) => ({
+                module_version_id: nv,
+                title: r.title,
+                description: r.description,
+                sort: r.sort,
+                ai_check_enabled: r.ai_check_enabled,
+                ai_criteria: r.ai_criteria,
+                ai_step: r.ai_step,
+              })),
+            ),
         );
       }
       if (d.quiz) {
@@ -294,14 +337,24 @@ export function useModuleActions(d: ModuleDetail, msgs: Record<"saved" | "submit
   );
 
   // ---- practical test rubric
-  const saveCriterion = useModuleMutation(id, async (v: { id?: string; title: string; description: string | null }) =>
-    v.id
-      ? unwrap(await supabase.from("rubric_criteria").update({ title: v.title, description: v.description }).eq("id", v.id))
-      : unwrap(
-          await supabase
-            .from("rubric_criteria")
-            .insert({ module_version_id: versionId, title: v.title, description: v.description, sort: d.rubric.length }),
-        ),
+  const saveCriterion = useModuleMutation(id, async (v: CriterionValues) => {
+    const values = {
+      title: v.title,
+      description: v.description,
+      ai_check_enabled: v.ai_check_enabled,
+      ai_criteria: v.ai_criteria,
+      ai_step: v.ai_step,
+    };
+    return v.id
+      ? unwrap(await supabase.from("rubric_criteria").update(values).eq("id", v.id))
+      : unwrap(await supabase.from("rubric_criteria").insert({ ...values, module_version_id: versionId, sort: d.rubric.length }));
+  });
+  /** How the trainee films the test; null clears it. */
+  const saveGuide = useModuleMutation(
+    id,
+    async (guide: PracticalGuide | null) =>
+      unwrap(await supabase.from("module_versions").update({ practical_guide: guide as Json }).eq("id", versionId)),
+    msgs.saved,
   );
   const deleteCriterion = useModuleMutation(id, async (criterionId: string) =>
     unwrap(await supabase.from("rubric_criteria").delete().eq("id", criterionId)),
@@ -311,7 +364,7 @@ export function useModuleActions(d: ModuleDetail, msgs: Record<"saved" | "submit
     saveDetails, submitForReview, review, toggleTarget, newVersion,
     addBlock, updateBlock, moveBlock, deleteBlock,
     createQuiz, updateQuiz, saveQuestion, removeQuestion, addFromBank,
-    saveCriterion, deleteCriterion,
+    saveCriterion, deleteCriterion, saveGuide,
   };
 }
 export type ModuleActions = ReturnType<typeof useModuleActions>;
