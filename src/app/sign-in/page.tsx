@@ -3,7 +3,7 @@
 import { ChevronLeft, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 
 import { AsahMark } from "@/components/admin/logo";
 import { useLocaleSwitch, useSupabase } from "@/components/providers";
@@ -33,6 +33,19 @@ export default function SignInPage() {
     const id = setTimeout(() => setResendIn((s) => s - 1), 1000);
     return () => clearTimeout(id);
   }, [resendIn]);
+
+  // Cache Components keeps this page alive (hidden in <Activity>) after sign-in, so
+  // signing out would bring back the code step with the verify spinner still on.
+  // Reset the flow when the page is hidden; the phone number is kept for convenience.
+  useLayoutEffect(() => {
+    return () => {
+      setStep("phone");
+      setCode("");
+      setBusy(false);
+      setError(null);
+      setResendIn(0);
+    };
+  }, []);
 
   async function sendCode() {
     if (phone.replace(/\D/g, "").length < 8) return;
