@@ -164,7 +164,7 @@ function GuideDialog({ guide, actions, onClose }: { guide: PracticalGuide | null
     defaultValues: {
       setup: guide?.setup ?? "",
       steps: (guide?.steps ?? []).map((s) => ({ key: s.key, title: s.title, hint: s.hint ?? "" })),
-      min_seconds: guide?.min_seconds ?? 20,
+      min_seconds: guide?.min_seconds ?? 10,
       max_seconds: guide?.max_seconds ?? 300,
     },
   });
