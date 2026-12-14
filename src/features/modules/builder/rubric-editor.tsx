@@ -54,7 +54,9 @@ export function RubricEditor({ d, actions, editable }: { d: ModuleDetail; action
                 {r.ai_check_enabled && (
                   <p className="text-primary mt-1 flex items-center gap-1 text-[12px] font-semibold">
                     <Sparkles className="size-3.5" />
-                    {t("aiOnLine", { step: steps.find((s) => s.key === r.ai_step)?.title ?? t("wholeVideo") })}
+                    {t(r.ai_check_kind === "movement" ? "aiOnLineMovement" : "aiOnLine", {
+                      step: steps.find((s) => s.key === r.ai_step)?.title ?? t("wholeVideo"),
+                    })}
                   </p>
                 )}
               </div>
@@ -292,6 +294,7 @@ function CriterionDialog({
       title: z.string().trim().min(1),
       description: z.string().trim(),
       ai_check_enabled: z.boolean(),
+      ai_check_kind: z.enum(["still", "movement"]),
       ai_criteria: z.string().trim(),
       ai_step: z.string().nullable(),
     })
@@ -302,17 +305,20 @@ function CriterionDialog({
       title: criterion?.title ?? "",
       description: criterion?.description ?? "",
       ai_check_enabled: criterion?.ai_check_enabled ?? false,
+      ai_check_kind: criterion?.ai_check_kind === "movement" ? "movement" : "still",
       ai_criteria: criterion?.ai_criteria ?? "",
       ai_step: criterion?.ai_step ?? null,
     },
   });
   const aiOn = useWatch({ control: form.control, name: "ai_check_enabled" });
+  const kind = useWatch({ control: form.control, name: "ai_check_kind" });
   const submit = form.handleSubmit(async (v) => {
     await actions.saveCriterion.mutateAsync({
       id: criterion?.id,
       title: v.title,
       description: v.description || null,
       ai_check_enabled: v.ai_check_enabled,
+      ai_check_kind: v.ai_check_kind,
       ai_criteria: v.ai_criteria || null,
       ai_step: v.ai_check_enabled ? v.ai_step : null,
     });
@@ -333,6 +339,16 @@ function CriterionDialog({
             <FieldDescription>{t("aiCheckLineHint")}</FieldDescription>
             {aiOn && (
               <>
+                <FormSelect
+                  control={form.control}
+                  name="ai_check_kind"
+                  label={t("aiKind")}
+                  description={t(kind === "movement" ? "aiKindMovementHint" : "aiKindStillHint")}
+                  options={[
+                    { value: "still", label: t("aiKindStill") },
+                    { value: "movement", label: t("aiKindMovement") },
+                  ]}
+                />
                 <FormTextarea
                   control={form.control}
                   name="ai_criteria"

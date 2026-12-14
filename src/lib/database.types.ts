@@ -2552,6 +2552,7 @@ export type Database = {
           ai_check_enabled: boolean
           ai_criteria: string | null
           ai_step: string | null
+          ai_check_kind: string
         }
         Insert: {
           id?: string
@@ -2562,6 +2563,7 @@ export type Database = {
           ai_check_enabled?: boolean
           ai_criteria?: string | null
           ai_step?: string | null
+          ai_check_kind?: string
         }
         Update: {
           id?: string
@@ -2572,6 +2574,7 @@ export type Database = {
           ai_check_enabled?: boolean
           ai_criteria?: string | null
           ai_step?: string | null
+          ai_check_kind?: string
         }
         Relationships: [
           {
