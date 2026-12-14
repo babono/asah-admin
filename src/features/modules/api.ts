@@ -108,6 +108,8 @@ export type CriterionValues = {
   title: string;
   description: string | null;
   ai_check_enabled: boolean;
+  /** still: visible in one moment; movement: a nod, a bow, turning the head (asah-be 20261214000000). */
+  ai_check_kind: "still" | "movement";
   ai_criteria: string | null;
   ai_step: string | null;
 };
@@ -250,6 +252,7 @@ export function useModuleActions(d: ModuleDetail, msgs: Record<"saved" | "submit
                 description: r.description,
                 sort: r.sort,
                 ai_check_enabled: r.ai_check_enabled,
+                ai_check_kind: r.ai_check_kind,
                 ai_criteria: r.ai_criteria,
                 ai_step: r.ai_step,
               })),
@@ -343,6 +346,7 @@ export function useModuleActions(d: ModuleDetail, msgs: Record<"saved" | "submit
       title: v.title,
       description: v.description,
       ai_check_enabled: v.ai_check_enabled,
+      ai_check_kind: v.ai_check_kind,
       ai_criteria: v.ai_criteria,
       ai_step: v.ai_step,
     };
