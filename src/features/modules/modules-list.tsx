@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ChevronRight, Loader2, Plus, Search } from "lucide-react";
+import { Loader2, Plus, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
@@ -33,7 +33,6 @@ export function ModulesList() {
   const [query, setQuery] = useState("");
   const [creating, setCreating] = useState(false);
   const canAuthor = session.hasGroup("module.author");
-  const canReview = session.hasGroup("module.review");
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -41,7 +40,6 @@ export function ModulesList() {
       (m) => !m.archived_at && (!q || `${m.latest?.title} ${m.category}`.toLowerCase().includes(q)),
     );
   }, [modules.data, query]);
-  const inReview = list.filter((m) => m.latest?.status === "in_review");
 
   const columns = useMemo<AdminColumn<ModuleRow>[]>(
     () => [
@@ -85,29 +83,6 @@ export function ModulesList() {
         }
       />
 
-      {canReview && inReview.length > 0 && (
-        <Section title={t("reviewQueue")}>
-          <div className="divide-y">
-            {inReview.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => router.push(`/modules/${m.id}`)}
-                className="hover:bg-muted flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="font-bold">{m.latest?.title}</p>
-                  <p className="text-muted-foreground text-[13px]">
-                    {m.category} · v{m.latest?.version}
-                    {m.latest?.author_id === session.profile.id && ` · ${t("ownModule")}`}
-                  </p>
-                </div>
-                <ChevronRight className="text-muted-foreground size-5" />
-              </button>
-            ))}
-          </div>
-        </Section>
-      )}
 
       <Section>
         {modules.isPending ? (

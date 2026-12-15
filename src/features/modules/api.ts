@@ -10,9 +10,10 @@ import { useRequiredSession } from "@/lib/session";
 
 /**
  * Learning modules (PRD T1-T5). A module is a stable identity; its content
- * lives in numbered versions: draft -> in_review -> published (one at a
- * time) -> retired. Authors need module.author, reviewers module.review;
- * the review RPC refuses an author approving their own module (R7).
+ * lives in numbered versions: draft -> published (one at a time) -> retired.
+ * Anyone with module.author creates, edits, deletes and publishes drafts
+ * (asah-be 20261215000000_direct_module_publish.sql: no review step).
+ * in_review / changes_requested only exist on versions from before that.
  */
 export const moduleKeys = {
   all: ["modules"] as const,
@@ -89,6 +90,8 @@ export function useModule(id: string) {
         versions,
         version: v,
         editable: v.status === "draft" || v.status === "changes_requested",
+        /** Not published yet: can be published or deleted. */
+        unpublished: v.status === "draft" || v.status === "changes_requested" || v.status === "in_review",
         targets: new Set(unwrap(targets).map((t) => t.position_id)),
         blocks: unwrap(blocks),
         quiz: quizRow,
@@ -178,7 +181,7 @@ export type DetailsValues = {
   requires_retraining: boolean;
 };
 
-export function useModuleActions(d: ModuleDetail, msgs: Record<"saved" | "submitted" | "published" | "sentBack" | "newVersion", string>) {
+export function useModuleActions(d: ModuleDetail, msgs: Record<"saved" | "published" | "deleted" | "newVersion", string>) {
   const supabase = useSupabase();
   const me = useRequiredSession().profile.id;
   const id = d.module.id;
@@ -191,18 +194,25 @@ export function useModuleActions(d: ModuleDetail, msgs: Record<"saved" | "submit
   };
   const saveDetails = useModuleMutation(id, saveDetailsFn, msgs.saved);
 
-  const submitForReview = useModuleMutation(
+  /**
+   * Saves the details (when still editable) and publishes: the previous
+   * published version is retired, open assignments move to this one, and
+   * people are reassigned if retraining is needed.
+   */
+  const publish = useModuleMutation(
     id,
-    async (details: DetailsValues) => {
-      await saveDetailsFn(details);
-      unwrap(await supabase.rpc("submit_module_for_review", { p_version: versionId }));
+    async (details: DetailsValues | null) => {
+      if (details) await saveDetailsFn(details);
+      unwrap(await supabase.rpc("publish_module_version", { p_version: versionId }));
     },
-    msgs.submitted,
+    msgs.published,
   );
 
-  /** Approving publishes it, moves open assignments to it, and reassigns if retraining is needed. */
-  const review = useModuleMutation(id, async (v: { approve: boolean; comment: string | null }) =>
-    unwrap(await supabase.rpc("review_module_version", { p_version: versionId, p_approve: v.approve, p_comment: v.comment ?? undefined })),
+  /** Deletes this unpublished version; "module" when it was the only one and the module went too. */
+  const deleteDraft = useModuleMutation(
+    id,
+    async () => unwrap(await supabase.rpc("delete_module_draft", { p_version: versionId })) as "module" | "version",
+    msgs.deleted,
   );
 
   const toggleTarget = useModuleMutation(id, async (v: { positionId: string; on: boolean }) =>
@@ -366,7 +376,7 @@ export function useModuleActions(d: ModuleDetail, msgs: Record<"saved" | "submit
   );
 
   return {
-    saveDetails, submitForReview, review, toggleTarget, newVersion,
+    saveDetails, publish, deleteDraft, toggleTarget, newVersion,
     addBlock, updateBlock, moveBlock, deleteBlock,
     createQuiz, updateQuiz, saveQuestion, removeQuestion, addFromBank,
     saveCriterion, deleteCriterion, saveGuide,

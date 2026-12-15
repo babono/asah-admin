@@ -2809,6 +2809,12 @@ export type Database = {
         }
         Returns: string
       }
+      delete_module_draft: {
+        Args: {
+          p_version: string
+        }
+        Returns: string
+      }
       fix_issue: {
         Args: {
           p_issue: string
@@ -2851,6 +2857,12 @@ export type Database = {
           full_name: string
           position_name: string
         }[]
+      }
+      publish_module_version: {
+        Args: {
+          p_version: string
+        }
+        Returns: undefined
       }
       raise_issue: {
         Args: {

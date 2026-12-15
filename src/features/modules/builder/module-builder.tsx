@@ -1,17 +1,16 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Copy, Loader2, Lock } from "lucide-react";
+import { Copy, Loader2, Lock, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm, type Control } from "react-hook-form";
-import { toast } from "sonner";
 import { z } from "zod";
 
 import { FormCheckbox, FormInput, FormSelect, FormTextarea } from "@/components/admin/form-fields";
-import { EmptyState, PageHeader, Pill, Section } from "@/components/admin/page";
+import { EmptyState, PageHeader, Section } from "@/components/admin/page";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,9 +22,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FieldDescription } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/textarea";
 import { usePositions } from "@/features/org/api";
 import { friendlyError } from "@/lib/errors";
 import { fmtDate } from "@/lib/format";
@@ -40,7 +37,8 @@ import { RubricEditor } from "./rubric-editor";
 
 /**
  * Module builder: details, target positions, content blocks, quiz, practical
- * rubric, review and versions (PRD T1-T5; design screen 8).
+ * rubric, publishing and versions (PRD T1-T5; design screen 8). The author
+ * publishes directly; there is no review step.
  */
 export function ModuleBuilder() {
   const { id } = useParams<{ id: string }>();
@@ -80,19 +78,18 @@ function Builder({ d }: { d: ModuleDetail }) {
   const t = useTranslations("modules.builder");
   const ts = useTranslations("modules.status");
   const tc = useTranslations("common");
+  const router = useRouter();
   const session = useRequiredSession();
-  const me = session.profile.id;
   const canAuthor = session.hasGroup("module.author");
-  const canReview = session.hasGroup("module.review");
   const editable = d.editable && canAuthor;
+  const canPublish = d.unpublished && canAuthor;
   const v = d.version;
   const published = d.versions.find((x) => x.status === "published");
 
   const actions = useModuleActions(d, {
     saved: tc("saved"),
-    submitted: t("submitted"),
     published: t("published"),
-    sentBack: t("sentBack"),
+    deleted: t("deleted"),
     newVersion: t("newVersionDone"),
   });
 
@@ -109,7 +106,12 @@ function Builder({ d }: { d: ModuleDetail }) {
     },
   });
 
-  const [reviewing, setReviewing] = useState<"approve" | "changes" | null>(null);
+  /** Details to save before publishing (null when the version is not editable). */
+  const [publishing, setPublishing] = useState<{ details: DetailsValues | null } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const askPublish = editable
+    ? form.handleSubmit((x) => setPublishing({ details: toDetails(x) }))
+    : () => setPublishing({ details: null });
 
   return (
     <>
@@ -127,37 +129,27 @@ function Builder({ d }: { d: ModuleDetail }) {
         actions={
           <>
             <VersionStatus status={v.status} />
+            {canPublish && (
+              <Button variant="outline" className="text-destructive h-11 px-4" disabled={actions.deleteDraft.isPending} onClick={() => setDeleting(true)}>
+                <Trash2 /> {t("deleteDraft")}
+              </Button>
+            )}
             {editable && (
-              <>
-                <Button
-                  variant="outline"
-                  className="h-11 px-4"
-                  disabled={actions.saveDetails.isPending}
-                  onClick={form.handleSubmit((x) => actions.saveDetails.mutate(toDetails(x)))}
-                >
-                  {t("saveDetails")}
-                </Button>
-                <Button
-                  className="h-11 px-4 font-bold"
-                  disabled={actions.submitForReview.isPending}
-                  onClick={form.handleSubmit((x) => actions.submitForReview.mutate(toDetails(x)))}
-                >
-                  {actions.submitForReview.isPending && <Loader2 className="animate-spin" />}
-                  {t("submit")}
-                </Button>
-              </>
+              <Button
+                variant="outline"
+                className="h-11 px-4"
+                disabled={actions.saveDetails.isPending}
+                onClick={form.handleSubmit((x) => actions.saveDetails.mutate(toDetails(x)))}
+              >
+                {t("saveDetails")}
+              </Button>
             )}
-            {v.status === "in_review" && canReview && v.author_id !== me && (
-              <>
-                <Button variant="outline" className="h-11 px-4" onClick={() => setReviewing("changes")}>
-                  {t("requestChanges")}
-                </Button>
-                <Button className="h-11 px-4 font-bold" onClick={() => setReviewing("approve")}>
-                  {t("approve")}
-                </Button>
-              </>
+            {canPublish && (
+              <Button className="h-11 px-4 font-bold" disabled={actions.publish.isPending} onClick={askPublish}>
+                {actions.publish.isPending && <Loader2 className="animate-spin" />}
+                {tc("publish")}
+              </Button>
             )}
-            {v.status === "in_review" && (!canReview || v.author_id === me) && <Pill tone="info">{t("waitingReview")}</Pill>}
             {(v.status === "published" || v.status === "retired") && canAuthor && (
               <Button className="h-11 px-4 font-bold" disabled={actions.newVersion.isPending} onClick={() => actions.newVersion.mutate()}>
                 <Copy /> {t("newVersion")}
@@ -198,9 +190,8 @@ function Builder({ d }: { d: ModuleDetail }) {
       </Section>
       <Versions d={d} />
 
-      {reviewing === "changes" && <RequestChangesDialog actions={actions} onClose={() => setReviewing(null)} />}
-      {reviewing === "approve" && (
-        <AlertDialog open onOpenChange={(o) => !o && setReviewing(null)}>
+      {publishing && (
+        <AlertDialog open onOpenChange={(o) => !o && setPublishing(null)}>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>{t("publishTitle", { title: v.title })}</AlertDialogTitle>
@@ -210,12 +201,31 @@ function Builder({ d }: { d: ModuleDetail }) {
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel>{tc("cancel")}</AlertDialogCancel>
+              <AlertDialogAction onClick={() => actions.publish.mutate(publishing.details)}>{tc("publish")}</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+      {deleting && (
+        <AlertDialog open onOpenChange={(o) => !o && setDeleting(false)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t("deleteTitle", { version: v.version })}</AlertDialogTitle>
+              <AlertDialogDescription>{d.versions.length > 1 ? t("deleteBodyVersion") : t("deleteBodyModule")}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{tc("cancel")}</AlertDialogCancel>
               <AlertDialogAction
+                className="bg-destructive text-white hover:bg-destructive/90"
                 onClick={() =>
-                  actions.review.mutate({ approve: true, comment: null }, { onSuccess: () => toast.success(t("published")) })
+                  actions.deleteDraft.mutate(undefined, {
+                    onSuccess: (gone) => {
+                      if (gone === "module") router.push("/modules");
+                    },
+                  })
                 }
               >
-                {tc("publish")}
+                {tc("delete")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -312,43 +322,5 @@ function Versions({ d }: { d: ModuleDetail }) {
         ))}
       </div>
     </Section>
-  );
-}
-
-function RequestChangesDialog({ actions, onClose }: { actions: ModuleActions; onClose: () => void }) {
-  const t = useTranslations("modules.builder");
-  const tc = useTranslations("common");
-  const [comment, setComment] = useState("");
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t("changesTitle")}</DialogTitle>
-        </DialogHeader>
-        <Textarea autoFocus rows={4} value={comment} onChange={(e) => setComment(e.target.value)} aria-label={t("comment")} />
-        <DialogFooter>
-          <Button variant="outline" className="h-10" onClick={onClose}>
-            {tc("cancel")}
-          </Button>
-          <Button
-            className="h-10 font-bold"
-            disabled={!comment.trim() || actions.review.isPending}
-            onClick={() =>
-              actions.review.mutate(
-                { approve: false, comment: comment.trim() },
-                {
-                  onSuccess: () => {
-                    toast.success(t("sentBack"));
-                    onClose();
-                  },
-                },
-              )
-            }
-          >
-            {t("requestChanges")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
