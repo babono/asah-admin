@@ -118,7 +118,8 @@ export type CriterionValues = {
 };
 
 /** module_versions.practical_guide (asah-be 20261206100000_ai_practical_check.sql). */
-export type GuideStep = { key: string; title: string; hint?: string | null };
+/** `cue` is the short line the recorder shows mid-action; `hint` is the full instruction. */
+export type GuideStep = { key: string; title: string; cue?: string | null; hint?: string | null };
 export type PracticalGuide = {
   setup?: string | null;
   example_media_id?: string | null;

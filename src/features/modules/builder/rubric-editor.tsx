@@ -155,7 +155,7 @@ function GuideDialog({ guide, actions, onClose }: { guide: PracticalGuide | null
   const schema = z
     .object({
       setup: z.string().trim(),
-      steps: z.array(z.object({ key: z.string(), title: z.string().trim().min(1), hint: z.string().trim() })).max(10),
+      steps: z.array(z.object({ key: z.string(), title: z.string().trim().min(1), cue: z.string().trim().max(120), hint: z.string().trim() })).max(10),
       min_seconds: z.coerce.number().int().min(0).max(600),
       max_seconds: z.coerce.number().int().min(10).max(1800),
     })
@@ -165,7 +165,7 @@ function GuideDialog({ guide, actions, onClose }: { guide: PracticalGuide | null
     resolver: zodResolver(schema),
     defaultValues: {
       setup: guide?.setup ?? "",
-      steps: (guide?.steps ?? []).map((s) => ({ key: s.key, title: s.title, hint: s.hint ?? "" })),
+      steps: (guide?.steps ?? []).map((s) => ({ key: s.key, title: s.title, cue: s.cue ?? "", hint: s.hint ?? "" })),
       min_seconds: guide?.min_seconds ?? 10,
       max_seconds: guide?.max_seconds ?? 300,
     },
@@ -189,7 +189,7 @@ function GuideDialog({ guide, actions, onClose }: { guide: PracticalGuide | null
         steps: v.steps.map((s) => {
           const key = s.key || stepKey(s.title, taken);
           taken.add(key);
-          return { key, title: s.title, hint: s.hint || null };
+          return { key, title: s.title, cue: s.cue || null, hint: s.hint || null };
         }),
         min_seconds: v.min_seconds,
         max_seconds: v.max_seconds,
@@ -243,7 +243,14 @@ function GuideDialog({ guide, actions, onClose }: { guide: PracticalGuide | null
                 <span className="text-muted-foreground mt-2.5 w-5 text-sm">{i + 1}.</span>
                 <div className="flex-1 space-y-2">
                   <FormInput control={form.control} name={`steps.${i}.title`} label={t("stepTitle")} placeholder={t("stepTitlePlaceholder")} />
-                  <FormInput control={form.control} name={`steps.${i}.hint`} label={t("stepHint")} />
+                  <FormInput
+                    control={form.control}
+                    name={`steps.${i}.cue`}
+                    label={t("stepCue")}
+                    description={t("stepCueHint")}
+                    maxLength={120}
+                  />
+                  <FormTextarea control={form.control} name={`steps.${i}.hint`} label={t("stepHint")} rows={3} />
                 </div>
                 <div className="flex flex-col">
                   <IconButton label={t("moveUp")} disabled={i === 0} onClick={() => steps.move(i, i - 1)}>
@@ -259,7 +266,7 @@ function GuideDialog({ guide, actions, onClose }: { guide: PracticalGuide | null
               </div>
             ))}
             {steps.fields.length < 10 && (
-              <Button type="button" variant="outline" className="h-9" onClick={() => steps.append({ key: "", title: "", hint: "" })}>
+              <Button type="button" variant="outline" className="h-9" onClick={() => steps.append({ key: "", title: "", cue: "", hint: "" })}>
                 <Plus /> {t("addStep")}
               </Button>
             )}
